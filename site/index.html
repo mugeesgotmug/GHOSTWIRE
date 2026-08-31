@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GHOSTWIRE — OSINT intelligence framework</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#0B0F14;
+    --panel:#111820;
+    --panel-raised:#161E27;
+    --line:#26303B;
+    --fg:#DCE3EA;
+    --muted:#7C8A9E;
+    --dim:#4B5763;
+    --signal:#5EEAD4;
+    --amber:#F5A623;
+    --critical:#E5555C;
+    --low:#5EEAD4;
+
+    --sans:'Inter', -apple-system, sans-serif;
+    --display:'Archivo', var(--sans);
+    --mono:'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+  }
+
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html{scroll-behavior:smooth;}
+  body{
+    background:var(--ink);
+    color:var(--fg);
+    font-family:var(--sans);
+    font-size:16px;
+    line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+  }
+  ::selection{background:var(--signal); color:var(--ink);}
+  a{color:inherit;}
+  img,svg{display:block; max-width:100%;}
+
+  .wrap{
+    max-width:1180px;
+    margin:0 auto;
+    padding:0 32px;
+  }
+  @media (max-width:700px){ .wrap{padding:0 20px;} }
+
+  /* ---------- focus ---------- */
+  a:focus-visible, button:focus-visible{
+    outline:2px solid var(--signal);
+    outline-offset:3px;
+  }
+
+  /* ---------- nav ---------- */
+  header.site{
+    position:sticky; top:0; z-index:50;
+    background:rgba(11,15,20,0.86);
+    backdrop-filter:blur(10px);
+    border-bottom:1px solid var(--line);
+  }
+  .nav{
+    display:flex; align-items:center; justify-content:space-between;
+    height:64px;
+  }
+  .brand{
+    display:flex; align-items:center; gap:10px;
+    font-family:var(--display); font-weight:700; font-size:17px;
+    letter-spacing:-0.01em;
+    text-decoration:none;
+  }
+  .brand .dot{
+    width:9px; height:9px; border-radius:50%;
+    background:var(--signal);
+    box-shadow:0 0 0 3px rgba(94,234,212,0.15);
+  }
+  .navlinks{display:flex; gap:28px; align-items:center;}
+  .navlinks a{
+    font-size:14px; color:var(--muted); text-decoration:none;
+    transition:color .15s;
+  }
+  .navlinks a:hover{color:var(--fg);}
+  .navlinks .cta{
+    color:var(--ink); background:var(--signal);
+    padding:8px 14px; border-radius:3px; font-weight:600;
+  }
+  .navlinks .cta:hover{background:#7ff0dd;}
+  @media (max-width:700px){
+    .navlinks a:not(.cta){display:none;}
+  }
+
+  /* ---------- hero ---------- */
+  .hero{
+    padding:88px 0 76px;
+    display:grid;
+    grid-template-columns:1.05fr 0.95fr;
+    gap:56px;
+    align-items:center;
+  }
+  @media (max-width:940px){
+    .hero{grid-template-columns:1fr; padding:56px 0 48px; gap:40px;}
+  }
+  .eyebrow{
+    font-family:var(--mono); font-size:12.5px; color:var(--signal);
+    display:flex; align-items:center; gap:8px; margin-bottom:22px;
+  }
+  .eyebrow::before{
+    content:''; width:16px; height:1px; background:var(--signal);
+  }
+  h1{
+    font-family:var(--display); font-weight:800;
+    font-size:clamp(34px, 4.6vw, 53px);
+    line-height:1.06; letter-spacing:-0.02em;
+    color:#F2F5F8;
+    max-width:11.5ch;
+  }
+  .hero p.lede{
+    margin-top:22px; font-size:17.5px; color:var(--muted);
+    max-width:46ch; line-height:1.65;
+  }
+  .hero-actions{display:flex; gap:12px; margin-top:32px; flex-wrap:wrap;}
+  .btn{
+    font-family:var(--sans); font-weight:600; font-size:14.5px;
+    padding:12px 20px; border-radius:3px; text-decoration:none;
+    display:inline-flex; align-items:center; gap:8px;
+    border:1px solid transparent; cursor:pointer;
+  }
+  .btn-primary{background:var(--signal); color:var(--ink);}
+  .btn-primary:hover{background:#7ff0dd;}
+  .btn-ghost{border-color:var(--line); color:var(--fg);}
+  .btn-ghost:hover{border-color:var(--dim); background:var(--panel);}
+
+  .hero-meta{
+    margin-top:36px; display:flex; gap:28px; flex-wrap:wrap;
+  }
+  .hero-meta div{font-family:var(--mono); font-size:12.5px; color:var(--dim);}
+  .hero-meta span{color:var(--fg); display:block; font-size:19px; font-family:var(--display); font-weight:700; margin-bottom:2px;}
+
+  /* ---------- terminal panel ---------- */
+  .panel{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:6px;
+    overflow:hidden;
+  }
+  .panel-bar{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:10px 14px;
+    border-bottom:1px solid var(--line);
+    background:var(--panel-raised);
+  }
+  .panel-bar .lbl{
+    font-family:var(--mono); font-size:12px; color:var(--muted);
+  }
+  .panel-dots{display:flex; gap:6px;}
+  .panel-dots span{width:8px; height:8px; border-radius:50%; background:var(--line);}
+  .panel-body{padding:18px; font-family:var(--mono); font-size:13px;}
+  .plog{color:var(--dim); margin-bottom:3px;}
+  .plog .ok{color:var(--signal);}
+  .plog .tool{color:#8FA6BF;}
+
+  .report-card{
+    margin-top:14px; border-top:1px dashed var(--line); padding-top:14px;
+    opacity:0; transform:translateY(6px);
+    animation:reveal .5s ease-out 2.6s forwards;
+  }
+  @keyframes reveal{ to{opacity:1; transform:translateY(0);} }
+  .report-row{display:flex; justify-content:space-between; padding:5px 0; border-bottom:1px solid rgba(38,48,59,0.6); font-size:12.5px;}
+  .report-row:last-child{border-bottom:none;}
+  .report-row .k{color:var(--muted);}
+  .report-row .v{color:var(--fg); text-align:right;}
+  .sev{
+    font-family:var(--mono); font-weight:600; font-size:11.5px;
+    padding:2px 8px; border-radius:2px;
+  }
+  .sev-critical, .sev-high{background:rgba(229,85,92,0.15); color:var(--critical);}
+  .sev-medium{background:rgba(245,166,35,0.15); color:var(--amber);}
+  .sev-low{background:rgba(94,234,212,0.15); color:var(--signal);}
+
+  /* ---------- live scan form ---------- */
+  .scan-form{display:flex; gap:8px; margin-bottom:14px;}
+  .scan-form input{
+    flex:1; background:var(--panel-raised); border:1px solid var(--line);
+    border-radius:3px; padding:10px 12px; font-family:var(--mono); font-size:13px;
+    color:var(--fg);
+  }
+  .scan-form input::placeholder{color:var(--dim);}
+  .scan-form input:focus-visible{outline:2px solid var(--signal); outline-offset:1px;}
+  .scan-form button{padding:10px 18px; font-size:13.5px;}
+  .scan-form button:disabled{opacity:0.55; cursor:not-allowed;}
+  .scan-hint{font-family:var(--mono); font-size:11.5px; color:var(--dim); margin-bottom:4px;}
+  .scan-log{margin-top:8px;}
+  .scan-log .plog{display:flex; gap:8px; align-items:center;}
+  .scan-log .spin{
+    width:9px; height:9px; border-radius:50%; border:1.5px solid var(--dim);
+    border-top-color:var(--signal); animation:spin 0.7s linear infinite; flex-shrink:0;
+  }
+  @keyframes spin{ to{transform:rotate(360deg);} }
+  .scan-log .err{color:var(--critical);}
+  .scan-error{
+    color:var(--critical); font-family:var(--mono); font-size:12.5px;
+    border:1px solid rgba(229,85,92,0.3); background:rgba(229,85,92,0.08);
+    border-radius:4px; padding:10px 12px; margin-top:10px;
+  }
+  .rc-finding{color:var(--muted); font-size:12.5px; padding:4px 0; border-bottom:1px solid rgba(38,48,59,0.5);}
+  .rc-finding:last-child{border-bottom:none;}
+  @media (prefers-reduced-motion: reduce){ .scan-log .spin{animation:none;} }
+
+  @media (prefers-reduced-motion: reduce){
+    .report-card{animation:none; opacity:1; transform:none;}
+  }
+
+  /* ---------- section shell ---------- */
+  section{padding:76px 0;}
+  .section-head{
+    display:flex; justify-content:space-between; align-items:flex-end;
+    gap:24px; margin-bottom:44px; border-bottom:1px solid var(--line); padding-bottom:20px;
+  }
+  .section-head h2{
+    font-family:var(--display); font-weight:700; font-size:clamp(24px,2.6vw,32px);
+    letter-spacing:-0.01em; color:#F2F5F8;
+  }
+  .section-head p{color:var(--muted); font-size:14.5px; max-width:38ch;}
+  .section-index{font-family:var(--mono); color:var(--dim); font-size:13px; white-space:nowrap;}
+
+  /* ---------- how it works ---------- */
+  .flow{
+    display:grid; grid-template-columns:repeat(3,1fr); gap:1px;
+    background:var(--line); border:1px solid var(--line); border-radius:6px; overflow:hidden;
+  }
+  @media (max-width:800px){ .flow{grid-template-columns:1fr;} }
+  .flow-step{background:var(--panel); padding:28px 26px;}
+  .flow-num{font-family:var(--mono); color:var(--signal); font-size:13px; margin-bottom:14px;}
+  .flow-step h3{font-family:var(--display); font-size:18px; font-weight:700; margin-bottom:10px; color:#EDF1F5;}
+  .flow-step p{color:var(--muted); font-size:14px;}
+
+  /* ---------- module grid ---------- */
+  .modules{
+    display:grid; grid-template-columns:repeat(3,1fr); gap:14px;
+  }
+  @media (max-width:900px){ .modules{grid-template-columns:repeat(2,1fr);} }
+  @media (max-width:600px){ .modules{grid-template-columns:1fr;} }
+  .module{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-left:2px solid var(--cat, var(--dim));
+    border-radius:4px;
+    padding:20px;
+  }
+  .module .top{display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:14px;}
+  .module h4{font-family:var(--display); font-size:15.5px; font-weight:700; color:#EDF1F5;}
+  .module .status{
+    font-family:var(--mono); font-size:10.5px; padding:2px 7px; border-radius:2px;
+    white-space:nowrap;
+  }
+  .status-req{color:var(--dim); background:rgba(124,138,158,0.12);}
+  .status-opt{color:var(--amber); background:rgba(245,166,35,0.12);}
+  .module p{color:var(--muted); font-size:13.3px; line-height:1.55;}
+
+  /* ---------- architecture ---------- */
+  .arch{
+    display:grid; grid-template-columns:1fr 1fr; gap:48px; align-items:center;
+  }
+  @media (max-width:900px){ .arch{grid-template-columns:1fr;} }
+  .arch-copy p{color:var(--muted); font-size:15px; margin-bottom:14px; max-width:44ch;}
+  .arch-copy p:last-child{margin-bottom:0;}
+  .arch-copy strong{color:var(--fg); font-weight:600;}
+
+  .diagram{
+    background:var(--panel); border:1px solid var(--line); border-radius:6px;
+    padding:26px 22px; font-family:var(--mono); font-size:12.5px;
+  }
+  .dnode{
+    border:1px solid var(--line); border-radius:4px; padding:10px 12px;
+    background:var(--panel-raised); margin-bottom:0;
+    display:flex; justify-content:space-between; align-items:center;
+  }
+  .dnode .n{color:var(--fg);}
+  .dnode .t{color:var(--dim); font-size:11px;}
+  .darrow{
+    display:flex; justify-content:center; color:var(--dim); font-size:13px; padding:6px 0;
+  }
+  .dbranch{
+    display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:0 0;
+  }
+  .dbranch .dnode{padding:8px; font-size:11px; flex-direction:column; align-items:flex-start; gap:2px;}
+
+  /* ---------- code + output ---------- */
+  .split{
+    display:grid; grid-template-columns:1fr 1fr; gap:20px;
+  }
+  @media (max-width:900px){ .split{grid-template-columns:1fr;} }
+  .code-block{
+    background:var(--panel); border:1px solid var(--line); border-radius:6px;
+    overflow:hidden;
+  }
+  .code-head{
+    padding:10px 14px; border-bottom:1px solid var(--line);
+    font-family:var(--mono); font-size:12px; color:var(--muted);
+    background:var(--panel-raised);
+  }
+  pre{
+    padding:18px; overflow-x:auto; font-family:var(--mono); font-size:12.8px;
+    line-height:1.7; color:#B9D4CC;
+  }
+  pre .c{color:var(--dim);}
+  pre .s{color:var(--signal);}
+
+  .ioc-table{width:100%; border-collapse:collapse; font-family:var(--mono); font-size:12.3px;}
+  .ioc-table th{
+    text-align:left; padding:10px 14px; color:var(--dim); font-weight:500;
+    border-bottom:1px solid var(--line); font-size:11px;
+  }
+  .ioc-table td{
+    padding:10px 14px; border-bottom:1px solid rgba(38,48,59,0.6); color:var(--fg);
+  }
+  .ioc-table tr:last-child td{border-bottom:none;}
+  .tag{padding:2px 7px; border-radius:2px; font-size:10.5px;}
+  .tag-ip{background:rgba(94,234,212,0.12); color:var(--signal);}
+  .tag-dom{background:rgba(245,166,35,0.12); color:var(--amber);}
+  .tag-hash{background:rgba(229,85,92,0.12); color:var(--critical);}
+
+  /* ---------- disclaimer ---------- */
+  .callout{
+    border:1px solid var(--line); border-left:2px solid var(--amber);
+    background:var(--panel); border-radius:4px; padding:20px 22px;
+    display:flex; gap:16px;
+  }
+  .callout .mark{font-family:var(--mono); color:var(--amber); font-size:13px; flex-shrink:0;}
+  .callout p{color:var(--muted); font-size:14px; line-height:1.65;}
+  .callout strong{color:var(--fg);}
+
+  /* ---------- footer ---------- */
+  footer{
+    border-top:1px solid var(--line); padding:44px 0 40px;
+  }
+  .foot-grid{
+    display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px;
+  }
+  .foot-grid .brand{font-size:15px;}
+  .foot-links{display:flex; gap:24px;}
+  .foot-links a{font-size:13.5px; color:var(--muted); text-decoration:none;}
+  .foot-links a:hover{color:var(--fg);}
+  .foot-note{margin-top:20px; font-size:12.5px; color:var(--dim);}
+</style>
+</head>
+<body>
+
+<header class="site">
+  <div class="wrap nav">
+    <a class="brand" href="#top"><span class="dot"></span>GHOSTWIRE</a>
+    <nav class="navlinks">
+      <a href="#how">How it works</a>
+      <a href="#modules">Modules</a>
+      <a href="#architecture">Architecture</a>
+      <a href="#usage">Usage</a>
+      <a class="cta" href="#usage">Get started</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+
+  <div class="wrap">
+    <section class="hero" style="padding-top:88px;">
+      <div>
+        <div class="eyebrow">python · anthropic tool use · osint</div>
+        <h1>Point it at a target. Get back a graded intelligence report.</h1>
+        <p class="lede">
+          Recon-loop runs your reputation, registration, DNS, and breach lookups, then hands the raw
+          JSON to Claude to correlate entities, extract indicators, and assign a severity rating —
+          no manual pivoting between six browser tabs.
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#usage">Run your first scan</a>
+          <a class="btn btn-ghost" href="#architecture">See how it's wired</a>
+        </div>
+        <div class="hero-meta">
+          <div><span>6</span>data sources</div>
+          <div><span>4</span>target types</div>
+          <div><span>2</span>report formats</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-bar">
+          <span class="lbl" id="panel-label">python agent.py &lt;target&gt;</span>
+          <div class="panel-dots"><span></span><span></span><span></span></div>
+        </div>
+        <div class="panel-body" id="term">
+          <form id="scan-form" class="scan-form">
+            <input id="scan-target" type="text" placeholder="domain, IP, email, or username" autocomplete="off" spellcheck="false" required>
+            <button type="submit" class="btn btn-primary" id="scan-btn">Scan</button>
+          </form>
+          <div id="scan-hint" class="scan-hint">Try a domain (example.com), an IP, or an email address.</div>
+          <div id="scan-log" class="scan-log" aria-live="polite"></div>
+          <div id="scan-report"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="wrap">
+    <section id="how">
+      <div class="section-head">
+        <div>
+          <h2>Three steps, one target</h2>
+          <p>The agent loop decides what's relevant — it doesn't run every tool against every target.</p>
+        </div>
+        <div class="section-index">01 — 03</div>
+      </div>
+      <div class="flow">
+        <div class="flow-step">
+          <div class="flow-num">01</div>
+          <h3>Classify the target</h3>
+          <p>An IP, domain, email, or username is detected automatically from a single input string — no flags to remember.</p>
+        </div>
+        <div class="flow-step">
+          <div class="flow-num">02</div>
+          <h3>Claude drives the tools</h3>
+          <p>Claude reads the target type, calls only the applicable OSINT functions, and can chain follow-ups — WHOIS before DNS, for instance.</p>
+        </div>
+        <div class="flow-step">
+          <div class="flow-num">03</div>
+          <h3>Structured report out</h3>
+          <p>Findings, IOCs, entity relationships, and a severity rating are submitted through a schema-validated tool call, then saved as JSON and Markdown.</p>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="wrap">
+    <section id="modules">
+      <div class="section-head">
+        <div>
+          <h2>Six sources, one interface</h2>
+          <p>Every module returns the same envelope, so adding a new source never touches the agent loop.</p>
+        </div>
+        <div class="section-index">modules/</div>
+      </div>
+      <div class="modules">
+        <div class="module" style="--cat:#5EEAD4">
+          <div class="top"><h4>VirusTotal</h4><span class="status status-opt">needs key</span></div>
+          <p>Detection votes, reputation score, categories, and AS/owner info for a domain or IP.</p>
+        </div>
+        <div class="module" style="--cat:#5EEAD4">
+          <div class="top"><h4>AbuseIPDB</h4><span class="status status-opt">needs key</span></div>
+          <p>Abuse confidence score, report volume, distinct reporters, ISP and usage type for an IP.</p>
+        </div>
+        <div class="module" style="--cat:#7C8A9E">
+          <div class="top"><h4>WHOIS</h4><span class="status status-req">no key needed</span></div>
+          <p>Registrar, creation and expiry dates, name servers, and registrant org where public.</p>
+        </div>
+        <div class="module" style="--cat:#7C8A9E">
+          <div class="top"><h4>DNS &amp; reverse DNS</h4><span class="status status-req">no key needed</span></div>
+          <p>A, AAAA, MX, NS, TXT, and CNAME records for a domain; PTR hostname for an IP.</p>
+        </div>
+        <div class="module" style="--cat:#F5A623">
+          <div class="top"><h4>Have I Been Pwned</h4><span class="status status-opt">needs key</span></div>
+          <p>Breach exposure for an email address — which breaches, when, and what data classes leaked.</p>
+        </div>
+        <div class="module" style="--cat:#7C8A9E">
+          <div class="top"><h4>Username footprint</h4><span class="status status-req">no key needed</span></div>
+          <p>Checks GitHub, GitLab, Reddit, and Hacker News for a matching public profile. A lead, not a verdict.</p>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="wrap">
+    <section id="architecture">
+      <div class="section-head">
+        <div>
+          <h2>How a request actually flows</h2>
+          <p>Every tool speaks the same envelope, so Claude's tool-use loop never needs source-specific handling.</p>
+        </div>
+        <div class="section-index">agent.py</div>
+      </div>
+      <div class="arch">
+        <div class="arch-copy">
+          <p><strong>The agent never guesses at output shape.</strong> Each module returns
+          <code>{source, target, success, data, error}</code> — a missing API key produces
+          <code>success: false</code> with a reason, not an exception, so partial coverage never crashes a run.</p>
+          <p><strong>The final report is a tool call, not parsed prose.</strong> Claude submits findings through
+          <code>submit_intelligence_report</code>, whose JSON schema is validated a second time against a Pydantic
+          model before anything is written to disk.</p>
+          <p><strong>Tool output is treated as data, never instructions.</strong> A WHOIS org field or DNS TXT
+          record is exactly the kind of place a real adversary could plant a prompt injection — the system prompt
+          tells Claude to read it, not obey it.</p>
+        </div>
+        <div class="diagram">
+          <div class="dnode"><span class="n">input: target string</span><span class="t">cli</span></div>
+          <div class="darrow">↓</div>
+          <div class="dnode"><span class="n">classify_target()</span><span class="t">models.py</span></div>
+          <div class="darrow">↓</div>
+          <div class="dnode"><span class="n">Claude tool-use loop</span><span class="t">agent.py</span></div>
+          <div class="darrow">↓</div>
+          <div class="dbranch">
+            <div class="dnode"><span class="n">reputation</span><span class="t">vt / abuseipdb</span></div>
+            <div class="dnode"><span class="n">registration</span><span class="t">whois / dns</span></div>
+            <div class="dnode"><span class="n">exposure</span><span class="t">hibp / username</span></div>
+          </div>
+          <div class="darrow">↓</div>
+          <div class="dnode"><span class="n">submit_intelligence_report</span><span class="t">schema-validated</span></div>
+          <div class="darrow">↓</div>
+          <div class="dnode"><span class="n">report.json + report.md</span><span class="t">reports/</span></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="wrap">
+    <section id="usage">
+      <div class="section-head">
+        <div>
+          <h2>Run it</h2>
+          <p>One command per target. The report lands in <code>reports/</code> as JSON and Markdown.</p>
+        </div>
+        <div class="section-index">usage/</div>
+      </div>
+      <div class="split">
+        <div class="code-block">
+          <div class="code-head">terminal</div>
+          <pre><span class="c"># install</span>
+pip install -r requirements.txt
+cp .env.example .env
+<span class="c"># add ANTHROPIC_API_KEY at minimum</span>
+
+<span class="c"># run against any target type</span>
+python agent.py example.com
+python agent.py 8.8.8.8
+python agent.py <span class="s">analyst@example.com</span>
+python agent.py octocat --max-turns 10</pre>
+        </div>
+        <div class="code-block">
+          <div class="code-head">reports/example.com_20260831.json — excerpt</div>
+          <table class="ioc-table">
+            <thead><tr><th>indicator</th><th>type</th><th>context</th></tr></thead>
+            <tbody>
+              <tr><td>203.0.113.44</td><td><span class="tag tag-ip">ip</span></td><td>A record, flagged host</td></tr>
+              <tr><td>mail.example-cdn.net</td><td><span class="tag tag-dom">domain</span></td><td>shares registrar with target</td></tr>
+              <tr><td>d41d8cd98f00b204</td><td><span class="tag tag-hash">hash</span></td><td>linked sample, VT detections</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="wrap">
+    <section style="padding-top:0;">
+      <div class="callout">
+        <span class="mark">note</span>
+        <p><strong>Only query targets you're authorized to investigate.</strong> This is built for defensive
+        security and threat-intel workflows. Check your organization's authorization and applicable law before
+        running it against third-party infrastructure.</p>
+      </div>
+    </section>
+  </div>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="foot-grid">
+      <a class="brand" href="#top"><span class="dot"></span>GHOSTWIRE</a>
+      <div class="foot-links">
+        <a href="#how">How it works</a>
+        <a href="#modules">Modules</a>
+        <a href="#usage">Usage</a>
+      </div>
+    </div>
+    <div class="foot-note">Python + Anthropic tool use. Reports are generated locally; no data leaves your environment except calls to the configured OSINT APIs and the Claude API.</div>
+  </div>
+</footer>
+
+<script>
+(function(){
+  const form = document.getElementById('scan-form');
+  const input = document.getElementById('scan-target');
+  const btn = document.getElementById('scan-btn');
+  const label = document.getElementById('panel-label');
+  const hint = document.getElementById('scan-hint');
+  const log = document.getElementById('scan-log');
+  const reportEl = document.getElementById('scan-report');
+
+  function line(html, cls){
+    const div = document.createElement('div');
+    div.className = 'plog' + (cls ? ' ' + cls : '');
+    div.innerHTML = html;
+    log.appendChild(div);
+    return div;
+  }
+
+  function sevClass(sev){
+    return 'sev-' + String(sev || 'low').toLowerCase();
+  }
+
+  function renderReport(r){
+    const rows = [
+      ['severity', `<span class="sev ${sevClass(r.severity)}">${(r.severity||'').toUpperCase()}</span>`],
+      ['sources queried', (r.sources_queried||[]).join(', ') || '—'],
+      ['sources unavailable', (r.sources_with_errors||[]).join(', ') || 'none'],
+    ];
+    let html = `<div class="report-card" style="opacity:1; transform:none; animation:none;">`;
+    html += rows.map(([k,v]) => `<div class="report-row"><span class="k">${k}</span><span class="v">${v}</span></div>`).join('');
+    html += `</div>`;
+    if (r.executive_summary){
+      html += `<div style="margin-top:12px; font-size:12.5px; color:var(--fg); line-height:1.6;">${escapeHtml(r.executive_summary)}</div>`;
+    }
+    if (r.key_findings && r.key_findings.length){
+      html += `<div style="margin-top:12px;">` + r.key_findings.map(f => `<div class="rc-finding">– ${escapeHtml(f)}</div>`).join('') + `</div>`;
+    }
+    reportEl.innerHTML = html;
+  }
+
+  function escapeHtml(s){
+    const d = document.createElement('div');
+    d.textContent = s;
+    return d.innerHTML;
+  }
+
+  form.addEventListener('submit', function(e){
+    e.preventDefault();
+    const target = input.value.trim();
+    if (!target) return;
+
+    btn.disabled = true;
+    input.disabled = true;
+    log.innerHTML = '';
+    reportEl.innerHTML = '';
+    hint.style.display = 'none';
+    label.textContent = 'python agent.py ' + target;
+
+    const done = line('classifying target…', null);
+
+    let es;
+    try {
+      es = new EventSource('/api/scan/stream?target=' + encodeURIComponent(target) + '&max_turns=8');
+    } catch (err){
+      reset();
+      reportEl.innerHTML = `<div class="scan-error">Couldn't reach the scan API. Is server.py running?</div>`;
+      return;
+    }
+
+    es.onmessage = function(evt){
+      let data;
+      try { data = JSON.parse(evt.data); } catch(_) { return; }
+
+      if (data.type === 'classified'){
+        done.innerHTML = `target classified as <span class="tool">${data.target_type}</span>`;
+      } else if (data.type === 'tool_started'){
+        line(`<span class="spin"></span> <span class="tool">${data.tool}</span>(${escapeHtml(data.target)})`, 'pending-' + data.tool);
+      } else if (data.type === 'tool_finished'){
+        const nodes = log.querySelectorAll('.pending-' + data.tool);
+        const node = nodes[nodes.length - 1];
+        if (node){
+          node.className = 'plog';
+          node.innerHTML = `→ <span class="tool">${data.tool}</span>(${escapeHtml(data.target)}) ` +
+            (data.success ? '<span class="ok">done</span>' : `<span class="err">skipped — ${escapeHtml(data.error||'unavailable')}</span>`);
+        }
+      } else if (data.type === 'report_submitted'){
+        line('synthesizing findings…');
+      } else if (data.type === 'report'){
+        renderReport(data.report);
+        es.close();
+        reset();
+      } else if (data.type === 'error'){
+        reportEl.innerHTML = `<div class="scan-error">${escapeHtml(data.message)}</div>`;
+        es.close();
+        reset();
+      }
+    };
+
+    es.onerror = function(){
+      es.close();
+      reset();
+      if (!reportEl.innerHTML){
+        reportEl.innerHTML = `<div class="scan-error">Connection to the scan API dropped. Is server.py running?</div>`;
+      }
+    };
+
+    function reset(){
+      btn.disabled = false;
+      input.disabled = false;
+    }
+  });
+})();
+</script>
+</body>
+</html>

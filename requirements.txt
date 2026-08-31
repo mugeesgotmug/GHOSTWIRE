@@ -1,0 +1,10 @@
+anthropic>=0.40.0
+requests>=2.31.0
+python-dotenv>=1.0.1
+pydantic>=2.7.0
+dnspython>=2.6.1
+python-whois>=0.9.4
+tenacity>=8.2.3
+rich>=13.7.1
+fastapi>=0.115.0
+uvicorn[standard]>=0.30.0
